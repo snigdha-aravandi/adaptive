@@ -1,0 +1,72 @@
+import React, { useState, useEffect } from 'react';
+import api from '../services/api';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Users, BarChart2, Plus, Trash2, PieChart, Activity, ShieldCheck, BookOpen, Clock, Save, Search, RefreshCcw } from 'lucide-react';
+import { toast } from 'react-hot-toast';
+
+const AdminDashboard = () => {
+  const [activeTab, setActiveTab] = useState('stats');
+  const [stats, setStats] = useState(null);
+  const [users, setUsers] = useState([]);
+  const [compStats, setCompStats] = useState([]);
+  const [resources, setResources] = useState([]);
+  const [allQuestions, setAllQuestions] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [errorStatus, setErrorStatus] = useState(null);
+  const [newQuestion, setNewQuestion] = useState({
+    competency_id: 1, question_text: '', option_a: '', option_b: '', 
+    option_c: '', option_d: '', correct_option: 'A', difficulty: 'easy', explanation: ''
+  });
+
+  useEffect(() => {
+    fetchAdminData();
+  }, []);
+
+  const safeFetch = async (url, setter) => {
+    try {
+      const res = await api.get(url);
+      setter(res.data);
+      return res.data;
+    } catch (err) {
+      console.error(`Failed: ${url}`, err);
+      // Don't toast every single error to avoid spam, but keep status
+      if (!errorStatus) setErrorStatus(err.response?.status || 'Blocked/CORS');
+      return null;
+    }
+  };
+
+  const fetchAdminData = async () => {
+    setLoading(true);
+    // Fetch individually so one fail doesn't break the panel
+    const results = await Promise.all([
+      safeFetch('/admin/analytics', setStats),
+      safeFetch('/admin/users', setUsers),
+      safeFetch('/admin/competency-stats', setCompStats),
+      safeFetch('/admin/resources', setResources),
+      safeFetch('/admin/questions', setAllQuestions)
+    ]);
+    
+    setLoading(false);
+    if (!results[0]) {
+       toast.error("Vanguard Intelligence Gated: Authentication Sync Required");
+    }
+  };
+
+  const handleUpdateResource = async (id, data) => { ... }; // (Keep existing)
+  const handleDeleteQuestion = async (id) => { ... }; // (Keep existing)
+
+  if (loading) return <div className="h-screen bg-[#0F172A] flex items-center justify-center text-blue-500 font-black animate-pulse uppercase tracking-[0.4em]">Synchronizing Core...</div>;
+  
+  if (!stats) return (
+    <div className="h-screen bg-[#0F172A] flex flex-col items-center justify-center space-y-6">
+       <div className="text-red-500 font-black text-6xl tracking-tighter animate-pulse text-center">ACCESS<br/>DENIED</div>
+       <div className="bg-red-500/10 border border-red-500/20 px-6 py-3 rounded-2xl text-red-500 font-bold uppercase tracking-widest text-[10px]">
+          Status Code: {errorStatus} | Role Trace: {localStorage.getItem('token') ? 'Learner ID Detected' : 'No Token Found'}
+       </div>
+       <p className="text-slate-500 text-xs text-center max-w-sm font-bold uppercase tracking-widest leading-relaxed">Ensure you use "END SESSION" and log in back with admin@system.com</p>
+       <button onClick={() => window.location.reload()} className="text-slate-500 hover:text-white transition-colors underline font-bold text-xs">RETRY CONNECTION</button>
+    </div>
+  );
+
+  return ( ... ); // (Existing UI)
+};
